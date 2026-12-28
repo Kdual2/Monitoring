@@ -245,7 +245,16 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
 <dialog id="columnDialog" class="column-dialog" aria-labelledby="columnTitle"><div class="dialog-top"><h2 id="columnTitle">열 필터 / 정렬</h2><button class="icon-button" id="columnClose" aria-label="닫기">×</button></div><div class="column-body"><div class="column-sort"><button class="button" id="columnAsc">↑ 오름차순</button><button class="button" id="columnDesc">↓ 내림차순</button></div><input type="search" id="columnSearch" class="column-search" placeholder="필터 값 검색" aria-label="필터 값 검색"><div class="text-actions"><button id="columnSelectAll">검색 결과 전체 선택</button><button id="columnSelectNone">검색 결과 해제</button></div><div id="columnOptions" class="column-options"></div><div class="column-footer"><button class="button" id="columnReset">이 열 필터 해제</button><button class="button primary" id="columnApply">필터 적용</button></div></div></dialog>
 <button id="inputErrorFloating" class="input-error-floating" type="button" hidden><strong id="inputErrorFloatingCount"></strong><span>오류 확인 ↗</span></button><div id="toast" class="toast" role="status" hidden></div>
 <dialog id="monthComparisonDialog" class="workflow-dialog"><div class="dialog-top"><h2>월별 저장본 비교</h2><button id="monthComparisonClose" class="icon-button" aria-label="월별 비교 닫기">×</button></div><div class="workflow-dialog-body"><p id="monthComparisonInfo" role="status"></p><div id="monthComparisonTabs" class="workflow-tabs"><button data-kind="added">신규 <b>0</b></button><button data-kind="ended">종료 전환 <b>0</b></button><button data-kind="people">인원 변경 <b>0</b></button><button data-kind="absent">이번 월에 없음 <b>0</b></button></div><p>같은 사업유형·기업·과정ID·회차를 연결합니다. 신규는 이번 월에만 있는 과정, 종료 전환은 전월에 종료 상태가 아니었다가 이번 월에 종료된 과정입니다. 인원 변경은 원본 총인원·중탈인원·수기값 변경을 포함하며, 항목 간 중복될 수 있습니다.</p><div class="workflow-table-scroll"><table><thead><tr><th>사업유형 / 기업</th><th>과정 / 회차</th><th>전월 저장본</th><th>이번 월 저장본</th></tr></thead><tbody id="monthComparisonRows"></tbody></table></div></div></dialog>
-<dialog id="downloadDialog" class="workflow-dialog download-dialog"><div class="dialog-top"><h2>다운로드 자료 기준 선택</h2><button id="downloadClose" class="icon-button" aria-label="다운로드 창 닫기">×</button></div><div class="workflow-dialog-body"><p id="downloadScopeInfo"></p><p id="settlementExportScope" class="workflow-provenance"></p><button id="downloadCurrent" class="button primary">현재 화면 엑셀</button><button id="downloadSaved" class="button">마지막 저장본 엑셀</button><p>자료 기준·저장월·조회 기준일·저장 시각·생성 시각을 엑셀의 ‘자료 기준’ 시트에 기록합니다. 다운로드는 서버 저장 작업을 실행하지 않습니다.</p><p id="downloadResult" role="status"></p></div></dialog>
+<dialog id="downloadDialog" class="workflow-dialog download-dialog" aria-labelledby="downloadTitle">
+ <div class="dialog-top"><h2 id="downloadTitle">요약표 엑셀 다운로드</h2><button id="downloadClose" class="icon-button" aria-label="다운로드 창 닫기">×</button></div>
+ <div class="workflow-dialog-body">
+  <p id="downloadScopeInfo"><strong id="downloadState"></strong></p>
+  <p id="settlementExportScope" class="workflow-provenance"></p>
+  <button id="downloadSaved" class="button primary" type="button">엑셀 다운로드</button>
+  <p>엑셀의 ‘자료 기준’ 시트에서 조회 기준일과 저장 시각을 확인할 수 있습니다.</p>
+  <p id="downloadResult" role="status"></p>
+ </div>
+</dialog>
 <dialog id="maintenanceDialog" class="workflow-dialog" aria-labelledby="maintenanceTitle">
 <div id="maintenanceFrame"><div id="maintenanceCard">
 <div class="dialog-top"><span id="maintenanceBrand" hidden>훈련현황</span><h2 id="maintenanceTitle">홈페이지 점검</h2></div>
@@ -1828,7 +1837,8 @@ function createUI(h){
   const s=h.get(),rows=s.rows.filter(r=>s.selected.includes(r.type)),a=(h.cloud.monthInfo()?.status==='confirmed'?h.cloud.monthInfo().frozen.views.find(v=>v.key==='all')?.metrics:null)||h.T.aggregateSelected(s.rows,s.selected,s.date,s.edits),status=h.cloud.exportContext();
   $('quickMissing').innerHTML='인원 확인 필요 <b>'+a.report.missing.toLocaleString('ko-KR')+'건</b><small>해당 원본 '+rows.filter(r=>h.T.effective(r,s.edits)===null).length+'행 보기 →</small>';
   $('quickBlank').innerHTML='종료 과정 정산 빈칸 <b>'+a.blank.rounds.toLocaleString('ko-KR')+'회차</b><small>해당 원본 '+rows.filter(r=>h.T.stage(r,s.date,s.edits)==='ended'&&!s.edits[r.id]?.settlement).length+'행 보기 →</small>';
-  $('downloadProvenance').textContent=status.auditWarning|| (status.invalid?'입력 오류 있음 · 현재 화면 다운로드 전 수정 필요':status.pending||status.saving?'현재 화면: 미저장 변경 포함':'현재 화면: 마지막으로 불러오거나 저장한 내용 기준');
+  $('downloadProvenance').textContent=status.auditWarning|| (status.invalid?'입력 오류 있음 · 저장과 요약표 엑셀 다운로드 전 수정 필요':status.pending||status.saving?'현재 화면: 미저장 변경 포함':'현재 화면: 마지막으로 불러오거나 저장한 내용 기준');
+  if($('downloadDialog').open)refreshDownload(status);
   $('compareMonth').disabled=!status.month;const key='ledger-workflow-guide:'+status.account;if($('workflowGuide').dataset.account!==key){$('workflowGuide').dataset.account=key;try{$('workflowGuide').open=localStorage.getItem(key)!=='closed';}catch{$('workflowGuide').open=true;}}
   if(comparison&&compareScope!==scope()){$('monthComparisonRows').innerHTML='';$('monthComparisonInfo').textContent='선택 월 또는 계정이 바뀌었습니다. 닫고 다시 비교해 주세요.';comparison=null;}
  }
@@ -1844,10 +1854,61 @@ function createUI(h){
   try{const [a,b]=await Promise.all([h.cloud.readSnapshot(prev),h.cloud.readSnapshot(month)]);if(request!==compareRequest||at!==scope())throw Error('선택 월이 바뀌었습니다. 다시 비교해 주세요.');if(!a.state||!b.state)throw Error((!a.state?prev:month)+'의 저장본이 없습니다. 두 월을 저장한 뒤 비교할 수 있습니다.');comparison=compare(a.state,b.state,h.T,h.M);compareKind='added';$('monthComparisonInfo').textContent=prev+' (v'+a.revision+' · '+time(a.savedAt)+') → '+month+' (v'+b.revision+' · '+time(b.savedAt)+') · 저장본 전체 사업유형 기준 · 현재 미저장 작업 제외';drawComparison();}catch(e){if(request!==compareRequest)return;$('monthComparisonInfo').textContent='비교하지 못했습니다: '+e.message;}}
  for(const b of $('monthComparisonTabs').querySelectorAll('button'))b.onclick=()=>{compareKind=b.dataset.kind;drawComparison();};
  $('monthComparisonClose').onclick=()=>{$('monthComparisonDialog').close();compareRequest++;};$('monthComparisonDialog').addEventListener('cancel',()=>{compareRequest++;});
- function openDownload(){$('downloadResult').textContent='';const c=h.cloud.exportContext();downloadScope=scope();$('downloadCurrent').disabled=c.invalid;$('downloadSaved').disabled=!c.month;$('downloadScopeInfo').textContent=(c.month||'기관 자료')+' · '+(c.invalid?'입력 오류를 수정하면 현재 화면을 다운로드할 수 있습니다.':c.pending||c.saving?'현재 미저장 변경사항이 있습니다.':'현재 화면과 서버 최신 저장본은 조회 시점에 따라 다를 수 있습니다.');$('settlementExportScope').textContent='현재 화면 엑셀은 미저장 반영 선택까지 적용합니다. 마지막 저장본 엑셀은 서버에 저장한 반영 선택을 사용합니다.';$('downloadDialog').showModal();}
- async function runDownload(saved){const at=downloadScope;if(at!==scope()){h.message('선택 월이 바뀌었습니다. 다운로드 창을 다시 열어 주세요.');return;}const c=h.cloud.exportContext();if(!saved&&c.invalid)return;const data=saved?null:copy(h.get()),meta=saved?null:info(c,data,c.pending||c.saving?'현재 미저장 화면':'현재 화면 · 마지막으로 불러오거나 저장한 내용 기준');$('downloadCurrent').disabled=true;$('downloadSaved').disabled=true;$('downloadResult').textContent='엑셀을 만드는 중…';try{let s=data,m=meta;if(saved){const r=await h.cloud.readSnapshot(c.month);if(at!==scope())throw Error('선택 월이 바뀌어 다운로드를 중지했습니다.');if(!r.state)throw Error('이 월에는 저장본이 없습니다.');s=h.T.validateState(r.state);m=info({...c,...r},s,'마지막 저장본');m.monthMeta=r.monthMeta||{status:'draft'};}const settlementNote=await h.exportSummary(s,m);$('downloadResult').textContent=m.label+' 기준 엑셀을 다운로드했습니다.'+(settlementNote?' '+settlementNote:'');}catch(e){$('downloadResult').textContent='다운로드 실패: '+e.message;}finally{$('downloadCurrent').disabled=h.cloud.exportContext().invalid;$('downloadSaved').disabled=!h.cloud.currentMonth();}}
+ const downloadDialog=$('downloadDialog'),downloadButton=$('downloadSaved'),downloadResult=$('downloadResult');
+ let downloadBusy=false;
+ function needsDownloadSave(c){return c.pending||!c.savedAt;}
+ function refreshDownload(c=h.cloud.exportContext()){
+  const needsSave=needsDownloadSave(c),sameScope=downloadScope===scope();
+  const month=c.month?c.month.slice(0,4)+'년 '+Number(c.month.slice(5))+'월':'선택 월 없음';
+  $('downloadState').textContent=month+' · '+(downloadBusy?'처리 중':c.saving?'저장 중':needsSave?'저장 필요':'저장 완료');
+  $('settlementExportScope').textContent=!sameScope?'선택 월 또는 계정이 바뀌었습니다. 창을 닫고 다시 열어 주세요.':
+   !c.month?'월별 저장 자료를 연 뒤 다운로드해 주세요.':
+   c.invalid?'인원 입력 오류를 수정하거나 조회 기준일 입력을 마친 뒤 저장해 주세요.':
+   c.saving?'저장이 완료될 때까지 기다려 주세요.':
+   needsSave?'저장하지 않은 변경사항이 있습니다. 저장이 완료되면 요약표 엑셀을 다운로드합니다.':
+   '이 월의 마지막 저장본으로 요약표 엑셀을 다운로드합니다.';
+  downloadButton.textContent=needsSave?'저장하고 엑셀 다운로드':'엑셀 다운로드';
+  downloadButton.disabled=downloadBusy||c.saving||c.invalid||!c.month||!sameScope;
+  $('downloadClose').disabled=downloadBusy;
+ }
+ function openDownload(){
+  downloadResult.textContent='';
+  downloadScope=scope();
+  refreshDownload();
+  downloadDialog.showModal();
+ }
+ async function runDownload(){
+  const c=h.cloud.exportContext(),at=downloadScope;
+  refreshDownload(c);
+  if(downloadButton.disabled)return;
+  downloadBusy=true;
+  refreshDownload(c);
+  let step='저장';
+  try{
+   if(needsDownloadSave(c)){
+    downloadResult.textContent='저장 중…';
+    await h.cloud.flush('manual');
+   }
+   const saved=h.cloud.exportContext();
+   if(at!==scope())throw Error('선택 월 또는 계정이 바뀌었습니다.');
+   if(saved.invalid||saved.saving||needsDownloadSave(saved))throw Error('저장을 완료한 뒤 다시 시도해 주세요.');
+   step='다운로드';
+   downloadResult.textContent='엑셀을 만드는 중…';
+   const snapshot=await h.cloud.readSnapshot(c.month);
+   if(at!==scope())throw Error('선택 월 또는 계정이 바뀌었습니다.');
+   if(!snapshot.state||!snapshot.savedAt)throw Error('이 월에는 저장본이 없습니다.');
+   if(snapshot.revision<saved.revision)throw Error('최신 저장본을 확인하지 못했습니다. 다시 시도해 주세요.');
+   const data=h.T.validateState(snapshot.state);
+   const meta=info({...saved,...snapshot,month:c.month,monthMeta:snapshot.monthMeta||{status:'draft'}},data,'마지막 저장본');
+   const settlementNote=await h.exportSummary(data,meta);
+   downloadResult.textContent='마지막 저장본 기준 엑셀을 다운로드했습니다.'+(settlementNote?' '+settlementNote:'');
+  }catch(e){downloadResult.textContent=step+' 실패: '+e.message;}
+  finally{downloadBusy=false;refreshDownload();}
+ }
  function info(c,s,label){return {label,month:c.month,date:s.date,savedAt:c.savedAt,revision:c.revision,generatedAt:new Date().toISOString(),selected:s.selected.slice(),monthMeta:copy(c.monthMeta||{status:'draft'}),ruleVersion:c.monthMeta?.status==='confirmed'&&c.monthMeta.frozen?c.monthMeta.frozen.ruleVersion:h.T.aggregationRuleVersion};}
- $('downloadCurrent').onclick=()=>runDownload(false);$('downloadSaved').onclick=()=>runDownload(true);$('downloadClose').onclick=()=>{$('downloadDialog').close();$('downloadResult').textContent='';};
+ downloadButton.onclick=runDownload;
+ $('downloadClose').onclick=()=>downloadDialog.close();
+ downloadDialog.addEventListener('cancel',e=>{if(downloadBusy)e.preventDefault();});
  return {refresh,openDownload,currentInfo:()=>{const c=h.cloud.exportContext();return info(c,h.get(),c.pending||c.saving?'현재 미저장 화면':'현재 화면 · 마지막으로 불러오거나 저장한 내용 기준');}};
 }
 const api={compare,previousMonth,metadata,createUI};root.LedgerWorkflow=api;if(typeof module!=='undefined')module.exports=api;
@@ -2072,7 +2133,7 @@ function renderSettlementExportNotice(){
  const notice=$('settlementExportNotice');
  const count=state.rows.filter(row=>state.selected.includes(row.type)&&isExcludedFromSettlement(state,row)).length;
  notice.hidden=!count;
- notice.textContent=count?'최종정산 미반영 '+fmt(count)+'행 · 화면과 현재 화면 엑셀의 완료·미완료 집계에 적용됩니다.':'';
+ notice.textContent=count?'최종정산 미반영 '+fmt(count)+'행 · 화면의 완료·미완료 집계에 적용됩니다. 요약표 엑셀에는 저장한 선택이 반영됩니다.':'';
 }
 function settlementExportAdjustment(data,view){
  const rows=data.rows.filter(row=>view==='all'?data.selected.includes(row.type):row.type===view);
@@ -2114,7 +2175,7 @@ function exportValue(a,c,m,view,data=state,adjustment=null){
  if(m==='learners'&&missing)notes.push((manual?'원본 미입력 ':'+ 미입력 ')+fmt(missing)+'건');
  return notes.length?[fmt(value),...notes].join('\n'):value;
 }
-async function exportExcel(data=state,meta=workflowUI.currentInfo()){$('exportButton').disabled=true;try{
+async function exportExcel(data,meta){$('exportButton').disabled=true;try{
  const columns=['report','initial','progress','closing','ended','done','undone'],metrics=[['기업수','companies'],['과정수','courses'],['회차수','rounds'],['학습근로자수','learners'],['중도탈락자수','drop']],sheets=[],names=new Set();
  let settlementNote='';
  for(const view of ['all',...data.selected]){
@@ -2130,7 +2191,7 @@ async function exportExcel(data=state,meta=workflowUI.currentInfo()){$('exportBu
  if(view==='all'){const note=companyDedupText(data,meta.monthMeta);if(note)rows.push([note]);}
  sheets.push({name,rows,summary:true,freezeRows:3,columnWidths:[18,20,18,18,18,23,22,22],merges:['A1:H1','A2:A3','B2:B3','C2:E2','F2:F3','G2:H2']});
  }
- sheets.push(LedgerWorkflow.metadata(meta));download(await XlsxIO.write(sheets),'훈련현황_'+(meta.month||'기관')+'_'+data.date+'_'+(meta.label==='마지막 저장본'?'마지막저장본':meta.label==='현재 미저장 화면'?'현재화면_미저장':'현재화면')+'.xlsx');toast('선택 유형 합산과 사업유형별 요약표를 다운로드했습니다.');return settlementNote;
+ sheets.push(LedgerWorkflow.metadata(meta));download(await XlsxIO.write(sheets),'훈련현황_'+(meta.month||'기관')+'_'+data.date+'_'+'마지막저장본.xlsx');toast('선택 유형 합산과 사업유형별 요약표를 다운로드했습니다.');return settlementNote;
  }catch(e){throw e;}finally{$('exportButton').disabled=!state.selected.length;}}
 function updateNavigation(target){const active=target||(location.hash==='#upload-changes'?'upload-changes':location.hash==='#records'?'records':'overview'),changes=active==='upload-changes',wasChanges=$('overview').hidden;
  if(changes&&!wasChanges)baseViewPosition={route:$('recordsNav').classList.contains('active')?'records':'overview',position:capturePosition()};
