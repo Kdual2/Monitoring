@@ -2785,11 +2785,24 @@ function initLedgerFeedback(){
    const page=new Map(historyItems.map(item=>[item.id,item]));
    for(const item of result.items)page.set(item.id,item);
    historyItems=[...page.values()];
-   if(jump&&!page.has(jump.id))historyItems.unshift(jump);
-   if(jump)selectedOpinion=jump.id;
+   if(jump){
+    let fresh=page.get(jump.id),cursor=result.next||'';
+    const cursors=new Set();
+    while(!fresh&&cursor&&!cursors.has(cursor)){
+     cursors.add(cursor);
+     const older=await LedgerCloud.readFeedbackHistory(filter.value,cursor);
+     if(context!==requestContext||!dialog.open||history.hidden)return;
+     fresh=older.items.find(item=>item.id===jump.id);
+     cursor=older.next||'';
+    }
+    if(fresh&&!page.has(fresh.id))historyItems.unshift(fresh);
+    if(fresh?.reply)replyIndex.set(fresh.id,fresh);else replyIndex.delete(jump.id);
+    selectedOpinion=jump.id;
+    replyToReveal=fresh;
+   }
    historyNext=result.next||'';
    renderHistory();
-   if(jump)replyToReveal=historyItems.find(item=>item.id===jump.id);
+   if(jump)updateReplyIndicators();
    if(!append&&!jump)checkReplies(true);
    if(!historyItems.length)historyMessage(filter.value?'이 상태에 해당하는 의견이 없습니다.':'아직 보낸 의견이 없습니다.');
   }catch(error){
