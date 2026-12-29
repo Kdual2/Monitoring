@@ -306,8 +306,12 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
 </aside>
 <dialog id="feedbackDialog" aria-labelledby="feedbackTitle">
  <div class="dialog-top">
-  <h2 id="feedbackTitle">개선의견 남기기</h2>
+  <h2 id="feedbackTitle">개선의견</h2>
   <button class="icon-button" type="button" id="feedbackClose" aria-label="닫기">×</button>
+ </div>
+ <div id="feedbackTabs" class="feedback-tabs" role="group" aria-label="개선의견 메뉴" hidden>
+  <button class="button" id="feedbackWriteTab" type="button" aria-pressed="true">의견 보내기</button>
+  <button class="button" id="feedbackHistoryTab" type="button" aria-pressed="false">보낸 의견</button>
  </div>
  <form id="feedbackForm">
   <p class="feedback-context"><strong id="feedbackAccount"></strong><span id="feedbackScreen"></span></p>
@@ -317,7 +321,7 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
   </select>
   <div class="feedback-label"><label for="feedbackBody">개선의견</label><span id="feedbackCount">0 / 1,000자</span></div>
   <textarea id="feedbackBody" required maxlength="1000" rows="4" placeholder="어느 메뉴에서 어떤 점이 불편했는지 적어 주세요."></textarea>
-  <p class="feedback-help">의견은 운영자만 확인합니다. 비밀번호나 학습근로자 개인정보는 입력하지 마세요.</p>
+  <p class="feedback-help">의견은 해당 기관과 운영자가 확인할 수 있습니다. 비밀번호나 학습근로자 개인정보는 입력하지 마세요.</p>
   <p id="feedbackError" role="alert" hidden></p>
   <div class="button-group"><button class="button" type="button" id="feedbackCancel">취소</button><button class="button primary" id="feedbackSubmit" type="submit">의견 보내기</button></div>
  </form>
@@ -325,7 +329,19 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
   <p class="feedback-check" aria-hidden="true">✓</p>
   <h3>의견을 접수했습니다</h3>
   <p>운영자가 확인할 수 있도록 의견이 전달됐습니다.</p>
-  <div class="button-group"><button id="feedbackConfirm" type="button" class="button primary">확인</button></div>
+  <div class="button-group"><button id="feedbackViewSent" type="button" class="button" hidden>보낸 의견 확인</button><button id="feedbackConfirm" type="button" class="button primary">확인</button></div>
+ </section>
+ <section id="feedbackHistory" aria-labelledby="feedbackHistoryTitle" hidden>
+  <div class="feedback-history-head"><div><h3 id="feedbackHistoryTitle">보낸 의견</h3><p>우리 기관이 보낸 의견의 처리 상태와 공개 답변을 확인합니다.</p></div>
+   <div class="feedback-history-actions"><label for="feedbackHistoryFilter">처리 상태</label>
+    <select id="feedbackHistoryFilter"><option value="">전체 상태</option><option>접수</option><option>검토 중</option><option>처리 완료</option></select>
+    <button id="feedbackHistoryRefresh" class="button" type="button">새로고침</button></div></div>
+  <p id="feedbackHistoryStatus" role="status" hidden></p>
+  <div class="feedback-history-grid">
+   <div><div id="feedbackHistoryList" class="feedback-history-list" aria-label="보낸 의견 목록"></div>
+   <button id="feedbackHistoryMore" class="button" type="button" hidden>더 보기</button></div>
+   <article id="feedbackHistoryDetail" class="feedback-history-detail" aria-label="의견 상세" hidden></article>
+  </div>
  </section>
 </dialog>
 <style>
@@ -336,6 +352,29 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
 #feedbackEntry svg{height:18px;width:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}
 #feedbackDialog{width:min(555px,calc(100vw - 32px));padding:0}
 #feedbackDialog [hidden]{display:none!important}
+#feedbackDialog.feedback-history-open{width:min(1000px,calc(100vw - 32px))}
+.feedback-tabs{display:flex;gap:8px;padding:10px 24px;border-bottom:1px solid #dfe8f3}
+.feedback-tabs [aria-pressed=true]{background:#e9f2fe;border-color:#b4d0f2;color:#174d8c}
+#feedbackHistory{padding:18px 24px 24px}
+.feedback-history-head,.feedback-history-actions,.feedback-history-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.feedback-history-head h3,.feedback-history-detail h3{margin:0;font-size:16px}
+.feedback-history-head p,#feedbackHistoryStatus,.feedback-history-meta{margin:5px 0;color:#506982;font-size:12px}
+.feedback-history-actions select{border:1px solid #c8d9eb;border-radius:6px;padding:6px 8px;background:#fff;color:#244867}
+.feedback-history-grid{display:grid;grid-template-columns:minmax(210px,1fr) minmax(285px,1.3fr);gap:12px;margin-top:11px}
+.feedback-history-list,.feedback-history-detail{border:1px solid #dce8f4;border-radius:8px;overflow:hidden}
+.feedback-history-list:empty{display:none}
+.feedback-history-item{width:100%;border:0;border-bottom:1px solid #e5eef8;text-align:left;background:#fff;color:#203a56;padding:10px 12px;display:grid;gap:3px}
+.feedback-history-item:last-child{border-bottom:0}
+.feedback-history-item:hover,.feedback-history-item[aria-pressed=true]{background:#ecf5ff}
+.feedback-history-item[aria-pressed=true]{box-shadow:inset 3px 0 #1758a8}
+.feedback-history-item-top strong,.feedback-history-detail h3{overflow-wrap:anywhere}
+.feedback-history-badge{display:inline-block;background:#edf2f8;color:#455f7a;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap}
+.feedback-history-badge.review{background:#e8f0fd;color:#22599a}.feedback-history-badge.done{background:#e4f5ec;color:#196443}
+.feedback-history-detail{padding:12px 14px;background:#fff}
+.feedback-history-message{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f6fd;border:1px solid #dce9f9;border-radius:6px;padding:9px 10px;margin:8px 0;color:#244361}
+.feedback-history-reply{font-size:13px;color:#26496e;margin:12px 0 0}
+#feedbackHistoryMore{margin-top:8px}
+@media(max-width:680px){.feedback-history-grid{grid-template-columns:1fr}#feedbackHistory{padding:14px 16px}}
 #feedbackForm,#feedbackDone{padding:22px 24px 24px}
 .feedback-context{background:#f2f7fd;color:#395474;border:1px solid #e1ebf8;border-radius:7px;margin:0 0 18px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px}
 .feedback-context span{color:#5a728d}
@@ -1286,7 +1325,7 @@ window.LedgerCloud=(()=>{
  }
  async function api(action,data={}){
   if(LedgerMaintenance.isBlocked())throw maintenanceError();
-  const optional=action==='feedbackStatus';
+  const optional=action==='feedbackStatus'||action==='feedbackHistory';
   if(hasUnsupportedRows(data.state?.rows))throw businessTypeUpdateRequired();
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url()))throw Error('Google 웹앱 주소 연결이 필요합니다.');
   const requestToken=token,context=connectionContext();
@@ -1318,7 +1357,7 @@ window.LedgerCloud=(()=>{
   }
  }
  function remember(){try{sessionStorage.setItem(SESSION_KEY,token);}catch{}}
- function forget(){token='';$('feedbackEntry').hidden=true;resetConnection();resetMonthList();try{sessionStorage.removeItem(SESSION_KEY);}catch{}}
+ function forget(){token='';$('feedbackEntry').hidden=true;$('feedbackTabs').hidden=true;resetConnection();resetMonthList();try{sessionStorage.removeItem(SESSION_KEY);}catch{}}
  function setLoginMode(legacy){useLegacy=legacy;$('loginIdLabel').textContent=legacy?'이전 기관 접속코드':'기관ID';$('loginId').type=legacy?'password':'text';$('loginId').placeholder=legacy?'기존 CTR- 접속코드':'예: ORG-12341234';$('loginId').autocomplete=legacy?'off':'username';$('passwordWrap').hidden=legacy;$('loginPassword').required=!legacy;$('loginPassword').value='';$('legacyLoginToggle').textContent=legacy?'기관ID·비밀번호로 입장':'이전 CTR 접속코드로 입장';$('legacyLoginToggle').hidden=authMode==='password';$('loginUpgradeNotice').hidden=authMode!=='legacy'||legacy;$('loginSubmit').disabled=!legacy&&authMode==='legacy';}
  function showLogin(){$('loginForm').hidden=false;$('startupReadPanel').hidden=true;document.body.classList.add('cloud-locked');$('loginScreen').hidden=false;$('loginPassword').value='';setLoginMode(useLegacy);}
  async function detectCapabilities(){try{const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch(url(),{method:'GET',redirect:'follow',credentials:'omit',signal:controller.signal});const p=await r.json();if(p.ok){authMode=p.authMode==='institution-password'?'password':'legacy';monthly=p.monthlyStorage===true;monthFinalization=p.monthFinalization===true&&p.finalizationReady===true;LedgerMaintenance.observe(p.maintenance);}}finally{clearTimeout(timeout);}}catch{}setLoginMode(false);}
@@ -1736,14 +1775,21 @@ window.LedgerCloud=(()=>{
  }
  async function checkFeedbackAvailability(){
   const session=token,id=accountId;
-  $('feedbackEntry').hidden=true;
+  $('feedbackEntry').hidden=true;$('feedbackTabs').hidden=true;
   try{
    const result=await api('feedbackStatus');
    if(session===token&&id===accountId&&dataReady){
     $('feedbackEntry').hidden=result.enabled!==true;
+    $('feedbackTabs').hidden=result.enabled!==true||result.historyAvailable!==true;
     queueOperatorNotice(id,result.operatorNotice);
    }
   }catch{}
+ }
+ async function readFeedbackHistory(status,after){
+  if(!token||!accountId||!dataReady)throw Error('로그인한 뒤 보낸 의견을 확인해 주세요.');
+  const session=token,id=accountId,result=await api('feedbackHistory',{status,after});
+  if(token!==session||accountId!==id)throw Error('기관 계정이 바뀌었습니다. 다시 시도해 주세요.');
+  return result;
  }
  async function submitFeedback(details){
   if(!token||!accountId||!dataReady)throw Error('로그인한 뒤 의견을 보내 주세요.');
@@ -1751,7 +1797,7 @@ window.LedgerCloud=(()=>{
   if(result.accepted!==true)throw Error('의견 접수를 확인하지 못했습니다. 다시 시도해 주세요.');
  }
  function exportContext(){return {auditWarning,month:selectedMonth,account:accountId,revision,savedAt,monthMeta:clone(monthMeta),pending:!!pending,saving:!!saving,invalid:validationCount()>0||!!hooks?.hasUncommittedDate?.()};}
- return {readSnapshot,submitFeedback,exportContext,init,queue,flush,changeFinalization,confirmationBackup,locked,monthInfo:()=>monthMeta,capabilities:()=>({monthFinalization}),isSaving:()=>!!saving,checkConnection,refreshMonths,importRows,restore,beginImport,endImport,accountId:()=>accountId,toggleMonths,refreshValidation,canReset:()=>monthly&&!locked()&&!finalizing&&!connectionNeedsCheck&&!connectionProbe&&!busy&&!importing&&!saving&&!paused,currentMonth:()=>selectedMonth};
+ return {readSnapshot,submitFeedback,readFeedbackHistory,exportContext,init,queue,flush,changeFinalization,confirmationBackup,locked,monthInfo:()=>monthMeta,capabilities:()=>({monthFinalization}),isSaving:()=>!!saving,checkConnection,refreshMonths,importRows,restore,beginImport,endImport,accountId:()=>accountId,toggleMonths,refreshValidation,canReset:()=>monthly&&!locked()&&!finalizing&&!connectionNeedsCheck&&!connectionProbe&&!busy&&!importing&&!saving&&!paused,currentMonth:()=>selectedMonth};
 })();
 
 </script>
@@ -2610,8 +2656,71 @@ workflowUI=LedgerWorkflow.createUI({get:()=>state,T,M:LedgerMerge,cloud:LedgerCl
 function initLedgerFeedback(){
  const dialog=$('feedbackDialog'),form=$('feedbackForm'),opinion=$('feedbackBody'),category=$('feedbackType');
  const error=$('feedbackError'),done=$('feedbackDone'),submit=$('feedbackSubmit');
- let context=null,sending=false,requestId='';
- const controls=[$('feedbackClose'),$('feedbackCancel'),submit,opinion,category];
+ const history=$('feedbackHistory'),list=$('feedbackHistoryList'),detail=$('feedbackHistoryDetail');
+ const filter=$('feedbackHistoryFilter'),refresh=$('feedbackHistoryRefresh'),more=$('feedbackHistoryMore');
+ const writeTab=$('feedbackWriteTab'),historyTab=$('feedbackHistoryTab'),historyStatus=$('feedbackHistoryStatus');
+ let context=null,sending=false,requestId='',historyItems=[],historyNext='',selectedOpinion='',historyBusy=false;
+ const controls=[$('feedbackClose'),$('feedbackCancel'),submit,opinion,category,writeTab,historyTab];
+ const badge=status=>`<span class="feedback-history-badge ${status==='처리 완료'?'done':status==='검토 중'?'review':''}">${esc(status)}</span>`;
+ function historyMessage(message){
+  historyStatus.hidden=!message;historyStatus.textContent=message;
+ }
+ function renderHistory(){
+  const selected=historyItems.find(item=>item.id===selectedOpinion)||historyItems[0];
+  selectedOpinion=selected?.id||'';
+  list.innerHTML=historyItems.map(item=>`<button type="button" class="feedback-history-item" data-id="${esc(item.id)}" aria-pressed="${selectedOpinion===item.id}">
+   <span class="feedback-history-item-top"><strong>${esc(item.title)}</strong>${badge(item.status)}</span>
+   <span class="feedback-history-meta">${esc(item.category)} · ${esc(item.date)}${item.reply?' · 답변 공개':''}</span></button>`).join('');
+  detail.hidden=!selected;
+  detail.innerHTML=selected?`<div class="feedback-history-item-top"><h3>${esc(selected.title)}</h3>${badge(selected.status)}</div>
+   <p class="feedback-history-meta">${esc(selected.month||'월 미선택')} · ${esc(selected.screen)} · ${esc(selected.date)}</p>
+   <p class="feedback-history-message">${esc(selected.body)}</p>
+   <h4 class="feedback-history-reply">운영자 답변</h4>
+   <p class="feedback-history-message">${esc(selected.reply||'아직 공개된 답변이 없습니다.')}</p>
+   ${selected.reply&&selected.replyDate?`<p class="feedback-history-meta">${esc(selected.replyDate)} 공개</p>`:''}`:'';
+  more.hidden=!historyNext;
+ }
+ async function loadHistory(append=false){
+  if(historyBusy||!context)return;
+  historyBusy=true;
+  filter.disabled=refresh.disabled=more.disabled=true;
+  historyMessage('');
+  const requestContext=context;
+  if(!append){historyItems=[];historyNext='';renderHistory();}
+  showOperationProgress('feedbackHistoryLoad','보낸 의견을 불러오는 중…','개선의견 조회 중');
+  try{
+   const result=await LedgerCloud.readFeedbackHistory(filter.value,append?historyNext:'');
+   if(context!==requestContext||!dialog.open||history.hidden)return;
+   historyItems=historyItems.concat(result.items);
+   historyNext=result.next||'';
+   renderHistory();
+   if(!historyItems.length)historyMessage(filter.value?'이 상태에 해당하는 의견이 없습니다.':'아직 보낸 의견이 없습니다.');
+  }catch(error){
+   if(context===requestContext&&dialog.open&&!history.hidden)historyMessage(error.message||'보낸 의견을 불러오지 못했습니다.');
+  }finally{
+   historyBusy=false;
+   filter.disabled=refresh.disabled=more.disabled=false;
+   showOperationProgress('feedbackHistoryLoad');
+  }
+ }
+ function activateFeedbackTab(showHistory){
+  if(sending||historyBusy)return;
+  form.hidden=showHistory;done.hidden=true;history.hidden=!showHistory;
+  writeTab.setAttribute('aria-pressed',String(!showHistory));
+  historyTab.setAttribute('aria-pressed',String(showHistory));
+  dialog.classList.toggle('feedback-history-open',showHistory);
+  if(showHistory)void loadHistory();
+ }
+ writeTab.onclick=()=>activateFeedbackTab(false);
+ historyTab.onclick=$('feedbackViewSent').onclick=()=>activateFeedbackTab(true);
+ filter.onchange=refresh.onclick=()=>void loadHistory();
+ more.onclick=()=>void loadHistory(true);
+ list.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-id]');
+  if(!button)return;
+  selectedOpinion=button.dataset.id;renderHistory();
+  list.querySelector('button[aria-pressed=true]')?.focus();
+ });
  const updateCount=()=>{$('feedbackCount').textContent=opinion.value.length+' / 1,000자';};
  form.addEventListener('input',()=>{requestId='';opinion.setCustomValidity('');updateCount();});
  $('feedbackEntry').onclick=()=>{
@@ -2623,10 +2732,13 @@ function initLedgerFeedback(){
   context={account,month,screen};
   $('feedbackAccount').textContent=$('centerLabel').textContent;
   $('feedbackScreen').textContent=screen+(month?' · '+month.slice(0,4)+'년 '+Number(month.slice(5))+'월':'');
-  error.hidden=true;done.hidden=true;form.hidden=false;dialog.showModal();
+  error.hidden=true;filter.value='';selectedOpinion='';activateFeedbackTab(false);dialog.showModal();
  };
  for(const id of ['feedbackClose','feedbackCancel','feedbackConfirm'])$(id).onclick=()=>dialog.close();
  dialog.addEventListener('cancel',event=>{if(sending)event.preventDefault();});
+ dialog.addEventListener('close',()=>{
+  historyItems=[];historyNext='';selectedOpinion='';renderHistory();historyMessage('');
+ });
  form.onsubmit=async event=>{
   event.preventDefault();
   if(sending||!context)return;
@@ -2641,6 +2753,7 @@ function initLedgerFeedback(){
    if(account!==LedgerCloud.accountId())throw Error('기관 계정이 바뀌었습니다. 작성 창을 다시 열어 주세요.');
    await LedgerCloud.submitFeedback({month,screen,category:type,body,requestId});
    form.reset();updateCount();requestId='';form.hidden=true;done.hidden=false;
+   $('feedbackViewSent').hidden=$('feedbackTabs').hidden;
   }catch(e){error.textContent=e.message;error.hidden=false;}
   finally{
    for(const control of controls)control.disabled=false;
