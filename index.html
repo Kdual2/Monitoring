@@ -2744,7 +2744,7 @@ function initLedgerFeedback(){
   if(!replyAccount||event.key!==storageKey(replyAccount))return;
   seenReplies=readSeen(replyAccount);updateReplyIndicators();
  });
- setInterval(()=>checkReplies(),replyCheckInterval);
+ setInterval(()=>checkReplies(),10000);
  const badge=status=>`<span class="feedback-history-badge ${status==='처리 완료'?'done':status==='검토 중'?'review':''}">${esc(status)}</span>`;
  function historyMessage(message){
   historyStatus.hidden=!message;historyStatus.textContent=message;
