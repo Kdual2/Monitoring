@@ -319,7 +319,9 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
   <select id="feedbackType" required>
    <option>사용 불편</option><option>기능 제안</option><option>오류 신고</option><option>기타</option>
   </select>
-  <div class="feedback-label"><label for="feedbackBody">개선의견</label><span id="feedbackCount">0 / 1,000자</span></div>
+  <label for="feedbackSubject">제목</label>
+  <input id="feedbackSubject" type="text" required maxlength="60" placeholder="의견을 한 줄로 요약해 주세요.">
+  <div class="feedback-label"><label for="feedbackBody">내용</label><span id="feedbackCount">제목·내용 합계 0 / 1,000자</span></div>
   <textarea id="feedbackBody" required maxlength="1000" rows="4" placeholder="어느 메뉴에서 어떤 점이 불편했는지 적어 주세요."></textarea>
   <p class="feedback-help">의견은 해당 기관과 운영자가 확인할 수 있습니다. 비밀번호나 학습근로자 개인정보는 입력하지 마세요.</p>
   <p id="feedbackError" role="alert" hidden></p>
@@ -385,9 +387,9 @@ main{max-width:none;padding:26px 22px 18px}.topbar{padding:0 22px}.panel-heading
 .feedback-context{background:#f2f7fd;color:#395474;border:1px solid #e1ebf8;border-radius:7px;margin:0 0 18px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px}
 .feedback-context span{color:#5a728d}
 #feedbackForm label{display:block;font-size:13px;color:#263b53;font-weight:700;margin:0}
-#feedbackForm select,#feedbackForm textarea{display:block;width:100%;border:1px solid #c9d8e9;border-radius:7px;box-sizing:border-box;font:inherit;font-size:14px;color:#263b53;padding:10px 11px;background:#fff;margin:6px 0 15px}
+#feedbackForm select,#feedbackForm input,#feedbackForm textarea{display:block;width:100%;border:1px solid #c9d8e9;border-radius:7px;box-sizing:border-box;font:inherit;font-size:14px;color:#263b53;padding:10px 11px;background:#fff;margin:6px 0 15px}
 #feedbackForm textarea{min-height:105px;resize:vertical;margin-bottom:8px}
-#feedbackForm select:focus,#feedbackForm textarea:focus{outline:2px solid #3c76bc;outline-offset:1px}
+#feedbackForm select:focus,#feedbackForm input:focus,#feedbackForm textarea:focus{outline:2px solid #3c76bc;outline-offset:1px}
 .feedback-label{display:flex;justify-content:space-between;align-items:baseline}
 #feedbackCount,.feedback-help{font-size:11px;color:#5d728c}
 .feedback-help{margin:0 0 16px}
@@ -2661,13 +2663,13 @@ window.addEventListener('scroll',scheduleSectionNavigation,{passive:true});windo
 if(typeof ResizeObserver==='function'){const sectionObserver=new ResizeObserver(scheduleSectionNavigation);sectionObserver.observe($('overview'));sectionObserver.observe($('saveWorkbar'));}
 workflowUI=LedgerWorkflow.createUI({get:()=>state,T,M:LedgerMerge,cloud:LedgerCloud,escape:esc,message:showMessage,exportSummary:exportExcel,filter:kind=>{resetDetailView();$('needsInput').checked=kind==='missing';$('settlementFilter').value=kind==='blank'?'blank':'';page=1;updateNavigation('records');location.hash='#records';renderDetails();$('records').scrollIntoView({behavior:'smooth',block:'start'});}});
 function initLedgerFeedback(){
- const dialog=$('feedbackDialog'),form=$('feedbackForm'),opinion=$('feedbackBody'),category=$('feedbackType');
+ const dialog=$('feedbackDialog'),form=$('feedbackForm'),subject=$('feedbackSubject'),opinion=$('feedbackBody'),category=$('feedbackType');
  const error=$('feedbackError'),done=$('feedbackDone'),submit=$('feedbackSubmit');
  const history=$('feedbackHistory'),list=$('feedbackHistoryList'),detail=$('feedbackHistoryDetail');
  const filter=$('feedbackHistoryFilter'),refresh=$('feedbackHistoryRefresh'),more=$('feedbackHistoryMore');
  const writeTab=$('feedbackWriteTab'),historyTab=$('feedbackHistoryTab'),historyStatus=$('feedbackHistoryStatus');
  let context=null,sending=false,requestId='',historyItems=[],historyNext='',selectedOpinion='',historyBusy=false;
- const controls=[$('feedbackClose'),$('feedbackCancel'),submit,opinion,category,writeTab,historyTab];
+ const controls=[$('feedbackClose'),$('feedbackCancel'),submit,subject,opinion,category,writeTab,historyTab];
  const replyCount=$('feedbackReplyCount'),feedbackTabs=$('feedbackTabs');
  const replyCheckInterval=120000;
  let replyAccount='',replyEpoch=0,replyScan=null,nextReplyCheck=0,replyIndex=new Map(),seenReplies=new Map();
@@ -2752,6 +2754,11 @@ function initLedgerFeedback(){
  function historyMessage(message){
   historyStatus.hidden=!message;historyStatus.textContent=message;
  }
+ function feedbackContent(item){
+  const body=String(item.body??'');
+  const line=body.indexOf('\n');
+  return line>=0&&body.slice(0,line).replace(/\r$/,'')===item.title?body.slice(line+1):body;
+ }
  function renderHistory(){
   const selected=historyItems.find(item=>item.id===selectedOpinion)||historyItems[0];
   selectedOpinion=selected?.id||'';
@@ -2763,7 +2770,7 @@ function initLedgerFeedback(){
    <h3>${esc(selected.title)}</h3>
    <p class="feedback-history-meta">${esc(selected.month||'월 미선택')} · ${esc(selected.screen)} · ${esc(selected.date)}</p>
    <p class="feedback-detail-label feedback-content-label">내용</p>
-   <p class="feedback-history-message">${esc(selected.body)}</p>
+   <p class="feedback-history-message">${esc(feedbackContent(selected))}</p>
    <h4 class="feedback-history-reply" tabindex="-1">운영자 답변</h4>
    <p class="feedback-history-message">${esc(selected.reply||'아직 공개된 답변이 없습니다.')}</p>
    ${selected.reply&&selected.replyDate?`<p class="feedback-history-meta">${esc(selected.replyDate)} 공개</p>`:''}`:'';
@@ -2839,13 +2846,21 @@ function initLedgerFeedback(){
   if(isNewReply(item))revealReply(item);
   else list.querySelector('button[aria-pressed=true]')?.focus();
  });
- const updateCount=()=>{$('feedbackCount').textContent=opinion.value.length+' / 1,000자';};
- form.addEventListener('input',()=>{requestId='';opinion.setCustomValidity('');updateCount();});
+ const composeBody=()=>{
+  const title=subject.value.trim(),body=opinion.value.trim();
+  return title&&body?title+'\n'+body:title||body;
+ };
+ const updateCount=()=>{
+  const length=composeBody().length;
+  $('feedbackCount').textContent='제목·내용 합계 '+fmt(length)+' / 1,000자';
+  opinion.setCustomValidity(length>1000?'제목과 내용을 합쳐 1,000자 이내로 입력해 주세요.':'');
+ };
+ form.addEventListener('input',()=>{requestId='';subject.setCustomValidity('');updateCount();});
  $('feedbackEntry').onclick=()=>{
   if(!LedgerCloud.accountId()||LedgerMaintenance.isBlocked()||sending)return;
   const screen=$('uploadChangesNav').classList.contains('active')?'변경 내역':$('recordsNav').classList.contains('active')?'과정 검증':'현황 집계';
   const account=LedgerCloud.accountId(),month=LedgerCloud.currentMonth();
-  if(context?.account!==account){form.reset();requestId='';opinion.setCustomValidity('');updateCount();}
+  if(context?.account!==account){form.reset();requestId='';subject.setCustomValidity('');updateCount();}
   else if(context.month!==month||context.screen!==screen)requestId='';
   context={account,month,screen};
   $('feedbackAccount').textContent=$('centerLabel').textContent;
@@ -2862,8 +2877,10 @@ function initLedgerFeedback(){
  form.onsubmit=async event=>{
   event.preventDefault();
   if(sending||!context)return;
-  const body=opinion.value.trim();
-  if(!body){opinion.setCustomValidity('개선의견을 입력해 주세요.');opinion.reportValidity();return;}
+  if(!subject.value.trim()){subject.setCustomValidity('의견 제목을 입력해 주세요.');subject.reportValidity();return;}
+  if(!opinion.value.trim()){opinion.setCustomValidity('의견 내용을 입력해 주세요.');opinion.reportValidity();return;}
+  const body=composeBody();
+  if(body.length>1000){updateCount();opinion.reportValidity();return;}
   if(!requestId)requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   const {account,month,screen}=context, type=category.value;
   sending=true;error.hidden=true;
